@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #050505;
+  --color-carbon: #0B0B0D;
+  --color-surface: #111114;
+  --color-surface-elevated: #17171C;
+  --color-crimson: #FF1E32;
+  --color-crimson-deep: #B80020;
+  --color-ink: #FFFFFF;
+  --color-ink-muted: #A1A1AA;
+  --font-display: "Barlow Condensed", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #050505;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #050505;
+    color: #FFFFFF;
+    overflow-x: clip;
+    min-height: 100vh;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #FF1E32;
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle angular chamfer motif inspired by the geometric P identity */
+.chamfer-btn {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+.chamfer-card {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+
+.chamfer-sm {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+
+.hairline-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.crimson-glow-subtle {
+  box-shadow: 0 0 0 1px rgba(255, 30, 50, 0.35), 0 12px 32px -12px rgba(255, 30, 50, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

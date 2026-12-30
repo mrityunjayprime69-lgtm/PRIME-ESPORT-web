@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted staff/role assignment record used for server-side RBAC enforcement.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["owner", "admin", "editor", "moderator", "team_manager"] },
+        "assignedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to owner and authorized administrators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "bio": { "type": "string", "maxLength": 400 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["user", "participant", "team_manager", "editor", "moderator", "admin", "owner"] },
+        "locale": { "type": "string", "maxLength": 10 },
+        "twoFactorEnabled": { "type": "boolean" },
+        "deletionRequested": { "type": "boolean" },
+        "deletionRequestedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "locale", "twoFactorEnabled", "deletionRequested", "createdAt", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Account-scoped notifications for registrations, support updates, and announcements.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "category": { "type": "string", "enum": ["account", "esports", "support", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "category", "read", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Company software, AI, web, or digital innovation project managed in the CMS.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "summary", "description", "category", "status", "authorId", "createdAt", "updatedAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Digital product or engineering service managed by administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "summary", "description", "category", "order", "status", "createdAt", "updatedAt"]
+    },
+    "TechnologyItem": {
+      "title": "TechnologyItem",
+      "description": "Technology discipline or R&D capability entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "area": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "area", "summary", "description", "order", "status", "createdAt", "updatedAt"]
+    },
+    "CompanyTeamMember": {
+      "title": "CompanyTeamMember",
+      "description": "Configurable company leadership or engineering member profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "order", "status", "createdAt", "updatedAt"]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "Verified and approved partner organization entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "verified": { "type": "boolean" },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "verified", "order", "status", "createdAt", "updatedAt"]
+    },
+    "NewsPost": {
+      "title": "NewsPost",
+      "description": "Company announcement or update article.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "summary", "content", "category", "status", "authorId", "createdAt", "updatedAt"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Esports division gaming tournament listing.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "gameTitle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "rules": { "type": "string", "maxLength": 4000 },
+        "eligibility": { "type": "string", "maxLength": 1000 },
+        "registrationOpenDate": { "type": "string", "maxLength": 40 },
+        "registrationCloseDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["draft", "open", "ongoing", "completed", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "gameTitle", "description", "status", "createdAt", "updatedAt"]
+    },
+    "EsportsTeam": {
+      "title": "EsportsTeam",
+      "description": "Official PRIME ESPORT division gaming team profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "gameCategory": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "managerUid": { "type": "string", "maxLength": 128 },
+        "managerName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["draft", "active", "inactive", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "gameCategory", "status", "createdAt", "updatedAt"]
+    },
+    "EsportsTeamMember": {
+      "title": "EsportsTeamMember",
+      "description": "Approved roster member profile within an esports team.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "maxLength": 128 },
+        "gamerTag": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "role": { "type": "string", "maxLength": 60 },
+        "bio": { "type": "string", "maxLength": 400 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "gamerTag", "role", "approved", "createdAt"]
+    },
+    "Competition": {
+      "title": "Competition",
+      "description": "Organized esports competition and verified standings record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "gameTitle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "format": { "type": "string", "maxLength": 200 },
+        "rules": { "type": "string", "maxLength": 4000 },
+        "standingsNote": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["draft", "open", "ongoing", "completed", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "gameTitle", "description", "status", "createdAt", "updatedAt"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Private user registration for an esports tournament or competition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["tournament", "competition"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "participantName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "inGameId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teamName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "withdrawn"] },
+        "privacyConsent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetType", "targetId", "targetTitle", "participantName", "inGameId", "status", "privacyConsent", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Public contact enquiry readable exclusively by staff administrators.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["general", "technology", "projects", "services", "esports", "partnership", "support"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "replied", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "category", "subject", "message", "status", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Authenticated customer support ticket with status lifecycle.",
+      "type": "object",
+      "properties": {
+        "ticketNumber": { "type": "string", "maxLength": 32 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["account", "technical", "esports", "billing", "general"] },
+        "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "waiting_user", "resolved", "closed"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "assignedTo": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketNumber", "userId", "subject", "category", "priority", "status", "description", "createdAt", "updatedAt"]
+    },
+    "TicketReply": {
+      "title": "TicketReply",
+      "description": "Conversation reply nested under a support ticket.",
+      "type": "object",
+      "properties": {
+        "ticketId": { "type": "string", "maxLength": 128 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "isStaff": { "type": "boolean" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketId", "authorUid", "authorName", "isStaff", "message", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "CMS-managed public company content, social links, and editable legal policy drafts.",
+      "type": "object",
+      "properties": {
+        "heroHeading": { "type": "string", "maxLength": 120 },
+        "heroSubtitle": { "type": "string", "maxLength": 320 },
+        "aboutIntro": { "type": "string", "maxLength": 2000 },
+        "aboutMission": { "type": "string", "maxLength": 1200 },
+        "aboutVision": { "type": "string", "maxLength": 1200 },
+        "aboutHistory": { "type": "string", "maxLength": 3000 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "discordUrl": { "type": "string", "maxLength": 300 },
+        "socialYoutube": { "type": "string", "maxLength": 300 },
+        "socialX": { "type": "string", "maxLength": 300 },
+        "socialInstagram": { "type": "string", "maxLength": 300 },
+        "socialGithub": { "type": "string", "maxLength": 300 },
+        "privacyPolicyDraft": { "type": "string", "maxLength": 8000 },
+        "termsDraft": { "type": "string", "maxLength": 8000 },
+        "cookiePolicyDraft": { "type": "string", "maxLength": 5000 },
+        "accountDeletionDraft": { "type": "string", "maxLength": 4000 },
+        "esportsRulesDraft": { "type": "string", "maxLength": 6000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "TranslationOverride": {
+      "title": "TranslationOverride",
+      "description": "Admin-managed localization overrides for supported UI languages.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 10 },
+        "label": { "type": "string", "maxLength": 60 },
+        "strings": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "label", "strings", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable record of privileged administrative actions and security events.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 80 },
+        "resourceType": { "type": "string", "maxLength": 60 },
+        "resourceId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "resourceType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminRole" }, "description": "Privileged staff role documents." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user profile documents." },
+    "/users/{userId}/notifications/{notifId}": { "schema": { "$ref": "#/entities/UserNotification" }, "description": "Account notifications." },
+    "/projects/{projectId}": { "schema": { "$ref": "#/entities/Project" }, "description": "Company projects CMS collection." },
+    "/services/{serviceId}": { "schema": { "$ref": "#/entities/Service" }, "description": "Digital services CMS collection." },
+    "/technologyItems/{itemId}": { "schema": { "$ref": "#/entities/TechnologyItem" }, "description": "Technology capabilities CMS collection." },
+    "/companyTeam/{memberId}": { "schema": { "$ref": "#/entities/CompanyTeamMember" }, "description": "Company team profiles." },
+    "/partners/{partnerId}": { "schema": { "$ref": "#/entities/Partner" }, "description": "Verified partner organizations." },
+    "/newsPosts/{postId}": { "schema": { "$ref": "#/entities/NewsPost" }, "description": "Company news and announcements." },
+    "/tournaments/{tournamentId}": { "schema": { "$ref": "#/entities/Tournament" }, "description": "Esports tournaments." },
+    "/esportsTeams/{teamId}": { "schema": { "$ref": "#/entities/EsportsTeam" }, "description": "Esports teams." },
+    "/esportsTeams/{teamId}/members/{memberId}": { "schema": { "$ref": "#/entities/EsportsTeamMember" }, "description": "Approved esports team members." },
+    "/competitions/{competitionId}": { "schema": { "$ref": "#/entities/Competition" }, "description": "Esports competitions." },
+    "/registrations/{registrationId}": { "schema": { "$ref": "#/entities/Registration" }, "description": "Tournament and competition registrations." },
+    "/contactMessages/{messageId}": { "schema": { "$ref": "#/entities/ContactMessage" }, "description": "Public contact messages." },
+    "/supportTickets/{ticketId}": { "schema": { "$ref": "#/entities/SupportTicket" }, "description": "Customer support tickets." },
+    "/supportTickets/{ticketId}/replies/{replyId}": { "schema": { "$ref": "#/entities/TicketReply" }, "description": "Support ticket conversation replies." },
+    "/siteSettings/{docId}": { "schema": { "$ref": "#/entities/SiteSettings" }, "description": "CMS website settings and legal drafts." },
+    "/translations/{langCode}": { "schema": { "$ref": "#/entities/TranslationOverride" }, "description": "Admin translation overrides." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable administrative audit logs." },
+    "/communityChannels/{channelId}": { "description": "PRIME COMMUNITY channels, categories, visibility, and posting permissions." },
+    "/communityChannels/{channelId}/messages/{messageId}": { "description": "Real-time channel chat messages, replies, reactions, attachments, and pins." },
+    "/communityMembers/{uid}": { "description": "Public community member directory profile without private email addresses." },
+    "/communityMembers/{uid}/state/{docId}": { "description": "Private user block list, read markers, and notification preferences." },
+    "/communityAnnouncements/{announcementId}": { "description": "Official community announcements published by Owner/Admin/Editor." },
+    "/communityPolls/{pollId}": { "description": "Community polls and options." },
+    "/communityPolls/{pollId}/votes/{uid}": { "description": "One-vote-per-user community poll votes." },
+    "/communityEvents/{eventId}": { "description": "Community events and schedules." },
+    "/communityEvents/{eventId}/registrations/{uid}": { "description": "User registrations for community events." },
+    "/communitySuggestions/{suggestionId}": { "description": "Suggestions and Q&A board entries with upvotes and staff responses." },
+    "/communityReports/{reportId}": { "description": "Private moderation reports readable exclusively by moderators/admins/owner." },
+    "/communityModLogs/{logId}": { "description": "Immutable community moderation action logs." },
+    "/communityNotifications/{notifId}": { "description": "User-scoped community notifications." },
+    "/communitySettings/{docId}": { "description": "Community welcome copy, guidelines, slow mode, and attachment settings." },
+    "/users/{userId}/loginHistory/{entryId}": { "description": "Immutable per-user authentication login history." },
+    "/customRoles/{roleId}": { "description": "Owner-defined custom roles and granular permissions." },
+    "/roleAuditLogs/{logId}": { "description": "Immutable audit history for role and permission changes." },
+    "/platformSettings/{docId}": { "description": "Platform-wide approval and governance settings." },
+    "/userTournaments/{tournamentId}": { "description": "User-created and staff-overseen tournaments." },
+    "/userTournaments/{tournamentId}/participants/{uid}": { "description": "Tournament registrations and participant avatars." },
+    "/userTournaments/{tournamentId}/teams/{teamId}": { "description": "Teams created inside a tournament." },
+    "/userTournaments/{tournamentId}/matches/{matchId}": { "description": "Generated bracket matches and persisted scores." },
+    "/userTournaments/{tournamentId}/updates/{updateId}": { "description": "Organizer tournament announcements." },
+    "/tournamentReports/{reportId}": { "description": "Fraud and dispute reports for user-created tournaments." }
+  }
+}

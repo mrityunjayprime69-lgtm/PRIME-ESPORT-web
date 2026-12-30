@@ -1,0 +1,6 @@
+{
+  "name": "PRIME ESPORT",
+  "description": "Official technology, digital innovation, and esports division platform for PRIME ESPORT.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

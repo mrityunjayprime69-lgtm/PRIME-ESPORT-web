@@ -1,0 +1,15 @@
+# Copy to .dev.vars for local Wrangler testing (NEVER commit real secrets)
+SESSION_SECRET=REPLACE_WITH_64_CHAR_RANDOM_SECRET
+OWNER_EMAIL=primeesportbusiness@gmail.com
+OWNER_SETUP_TOKEN=REPLACE_WITH_ONE_TIME_SETUP_TOKEN
+
+# Optional OAuth Providers
+GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET=YOUR_GOOGLE_CLIENT_SECRET
+
+# Optional Transactional Email (Resend)
+RESEND_API_KEY=YOUR_RESEND_API_KEY
+EMAIL_FROM=PRIME ESPORT <no-reply@your-verified-domain.com>
+
+# Optional Production URL
+APP_URL=https://prime-esport.pages.dev
