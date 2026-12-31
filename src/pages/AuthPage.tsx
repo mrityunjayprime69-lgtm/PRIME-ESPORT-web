@@ -1,9 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react';
-import { Smartphone, Mail, Lock, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
-  isInIframe,
-  isMobileBrowser,
   signInWithEmailPassword,
   registerWithEmailPassword,
   sendPasswordRecoveryEmail,
@@ -25,22 +23,19 @@ export function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const embedded = isInIframe();
-  const mobile = isMobileBrowser();
-
   useEffect(() => {
     if (user) {
       navigate('/dashboard');
     }
   }, [user, navigate]);
 
-  const handleGoogle = async (googleMode: 'auto' | 'redirect') => {
-    setLoading(googleMode);
+  const handleGoogle = async () => {
+    setLoading('google');
     setLocalError(null);
     setNotice(null);
     clearAuthError();
     try {
-      const result = await signInGoogle(googleMode);
+      const result = await signInGoogle('popup');
       if (!result.redirected) {
         navigate('/dashboard');
       }
@@ -202,26 +197,10 @@ export function AuthPage() {
         {/* Social Providers */}
         <div className="space-y-2.5">
           <GoogleSignInButton
-            onClick={() => void handleGoogle('auto')}
-            loading={loading === 'auto'}
+            onClick={() => void handleGoogle()}
+            loading={loading === 'google'}
             className="w-full justify-center"
           />
-
-          {!embedded && (
-            <button
-              type="button"
-              onClick={() => void handleGoogle('redirect')}
-              disabled={loading !== null}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#050505] hover:bg-white/5 text-[#A1A1AA] hover:text-white border border-white/15 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <Smartphone className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {loading === 'redirect'
-                  ? 'Redirecting...'
-                  : `Redirect Sign-In${mobile ? ' (Mobile Active)' : ' (Android Chrome)'}`}
-              </span>
-            </button>
-          )}
         </div>
 
         {notice && (

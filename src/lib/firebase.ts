@@ -124,7 +124,7 @@ export function formatAuthError(error: unknown): string {
     case 'auth/cancelled-popup-request':
       return 'Another sign-in request replaced this pop-up. Please try again.';
     case 'auth/popup-blocked':
-      return 'Pop-up was blocked by your browser. Allow pop-ups for this site and try again.';
+      return 'Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.';
     case 'auth/unauthorized-domain': {
       const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
       return `Domain "${host}" is not authorized in Firebase Authentication. Add it under Firebase Console > Authentication > Settings > Authorized domains.`;
@@ -132,7 +132,7 @@ export function formatAuthError(error: unknown): string {
     case 'auth/operation-not-allowed':
       return 'Google Sign-In provider is disabled in Firebase Console. Enable it under Authentication > Sign-in method.';
     case 'auth/operation-not-supported-in-this-environment':
-      return 'This browser environment does not support pop-up sign-in. Open the site directly in Chrome or Safari and try again.';
+      return 'This browser environment does not support pop-up sign-in. Please allow pop-ups or open the site in Chrome/Safari and try again.';
     case 'auth/network-request-failed':
       return 'Network error during Google Sign-In. Check your internet connection and try again.';
     case 'auth/account-exists-with-different-credential':
@@ -175,9 +175,6 @@ export function formatAuthError(error: unknown): string {
 export const signInWithGoogle = async (
   _mode: GoogleSignInMode = 'auto'
 ): Promise<{ user: User | null; redirected: boolean }> => {
-  // Always use a pop-up. Redirect sign-in fails with "missing initial state" when the
-  // site's domain (onrender.com) differs from authDomain (firebaseapp.com), because
-  // browsers partition storage between the two.
   const result = await signInWithPopup(auth, publicGoogleProvider);
   return { user: result.user, redirected: false };
 };
