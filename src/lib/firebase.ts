@@ -6,7 +6,6 @@ import {
   browserLocalPersistence,
   setPersistence,
   signInWithPopup,
-  signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -125,7 +124,7 @@ export function formatAuthError(error: unknown): string {
     case 'auth/cancelled-popup-request':
       return 'Another sign-in request replaced this pop-up. Please try again.';
     case 'auth/popup-blocked':
-      return 'Pop-up was blocked by your browser. Allow pop-ups or use Redirect Sign-In (Mobile / Android).';
+      return 'Pop-up was blocked by your browser. Allow pop-ups for this site and try again.';
     case 'auth/unauthorized-domain': {
       const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
       return `Domain "${host}" is not authorized in Firebase Authentication. Add it under Firebase Console > Authentication > Settings > Authorized domains.`;
@@ -133,7 +132,7 @@ export function formatAuthError(error: unknown): string {
     case 'auth/operation-not-allowed':
       return 'Google Sign-In provider is disabled in Firebase Console. Enable it under Authentication > Sign-in method.';
     case 'auth/operation-not-supported-in-this-environment':
-      return 'This browser environment does not support pop-up sign-in. Open the site directly in Chrome/Safari and use Redirect Sign-In.';
+      return 'This browser environment does not support pop-up sign-in. Open the site directly in Chrome or Safari and try again.';
     case 'auth/network-request-failed':
       return 'Network error during Google Sign-In. Check your internet connection and try again.';
     case 'auth/account-exists-with-different-credential':
@@ -174,48 +173,13 @@ export function formatAuthError(error: unknown): string {
 }
 
 export const signInWithGoogle = async (
-  mode: GoogleSignInMode = 'auto'
+  _mode: GoogleSignInMode = 'auto'
 ): Promise<{ user: User | null; redirected: boolean }> => {
-  const embedded = isInIframe();
-  const mobile = isMobileBrowser();
-
-  if (mode === 'redirect' && embedded) {
-    throw new Error(
-      'Redirect Sign-In cannot run inside an embedded preview iframe. Open this website directly in your browser tab or use the standard Google Sign-In button.'
-    );
-  }
-
-  // Prefer redirect on standalone mobile browsers (including Android Chrome) where pop-ups are unreliable.
-  // Keep pop-up inside embedded iframes to avoid X-Frame-Options blocks from accounts.google.com.
-  const shouldUseRedirect =
-    mode === 'redirect' || (mode === 'auto' && mobile && !embedded);
-
-  if (shouldUseRedirect) {
-    await signInWithRedirect(auth, publicGoogleProvider);
-    return { user: null, redirected: true };
-  }
-
-  try {
-    const result = await signInWithPopup(auth, publicGoogleProvider);
-    return { user: result.user, redirected: false };
-  } catch (err: unknown) {
-    const code =
-      typeof err === 'object' && err !== null && 'code' in err
-        ? String((err as { code?: unknown }).code || '')
-        : '';
-
-    // Automatically fall back to redirect when pop-ups are blocked outside an iframe
-    if (
-      mode === 'auto' &&
-      !embedded &&
-      (code === 'auth/popup-blocked' ||
-        code === 'auth/operation-not-supported-in-this-environment')
-    ) {
-      await signInWithRedirect(auth, publicGoogleProvider);
-      return { user: null, redirected: true };
-    }
-    throw err;
-  }
+  // Always use a pop-up. Redirect sign-in fails with "missing initial state" when the
+  // site's domain (onrender.com) differs from authDomain (firebaseapp.com), because
+  // browsers partition storage between the two.
+  const result = await signInWithPopup(auth, publicGoogleProvider);
+  return { user: result.user, redirected: false };
 };
 
 export const resolveGoogleRedirectResult = async (): Promise<User | null> => {
