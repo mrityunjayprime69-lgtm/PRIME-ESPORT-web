@@ -378,7 +378,13 @@ export function HomePage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigate('/contact')}
+                    onClick={() =>
+                      navigate(
+                        `/contact?category=software_development&source=${encodeURIComponent(
+                          'Digital Services Enquiry'
+                        )}&subject=${encodeURIComponent(`Service Enquiry: ${svc.title}`)}`
+                      )
+                    }
                     className="mt-5 self-start text-xs font-semibold text-[#FF1E32] hover:text-white inline-flex items-center gap-1 cursor-pointer"
                   >
                     Enquire <ArrowUpRight className="w-3.5 h-3.5" />

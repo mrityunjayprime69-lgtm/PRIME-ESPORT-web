@@ -8,7 +8,7 @@ import {
   limit,
   serverTimestamp,
 } from 'firebase/firestore';
-import { Trophy, Users, Swords, CheckCircle2, X } from 'lucide-react';
+import { Trophy, Users, Swords, CheckCircle2, X, Mail } from 'lucide-react';
 import { db, OperationType, handleFirestoreError } from '../lib/firebase';
 import { useApp } from '../context/AppContext';
 import {
@@ -17,6 +17,7 @@ import {
   EsportsTeamMember,
   CompetitionItem,
 } from '../lib/types';
+import { EnquiryModal } from '../components/EnquiryModal';
 
 type Tab = 'tournaments' | 'teams' | 'competitions';
 
@@ -49,6 +50,7 @@ export function EsportsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [regNotice, setRegNotice] = useState<string | null>(null);
   const [regError, setRegError] = useState<string | null>(null);
+  const [esportsEnquiryOpen, setEsportsEnquiryOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -206,6 +208,14 @@ export function EsportsPage() {
             >
               <Trophy className="w-4 h-4" />
               <span>User-Created Tournaments</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setEsportsEnquiryOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap chamfer-sm bg-[#111114] text-white border border-white/15 hover:border-[#FF1E32]"
+            >
+              <Mail className="w-4 h-4 text-[#FF1E32]" />
+              <span>Esports Division Enquiry</span>
             </button>
           </div>
         </div>
@@ -469,6 +479,16 @@ export function EsportsPage() {
           </div>
         </div>
       )}
+
+      <EnquiryModal
+        open={esportsEnquiryOpen}
+        onClose={() => setEsportsEnquiryOpen(false)}
+        defaultCategory="esports"
+        sourceForm="Esports Division Enquiry"
+        sourcePath="/esports"
+        heading="Esports Division Enquiry"
+        subtitle="Reach our Esports Division for tournaments, competitive teams, collaborations, or hosting requests."
+      />
     </div>
   );
 }

@@ -82,8 +82,9 @@ function getInitialLang(): LangCode {
 }
 
 function normalizeRoute(pathname: string): string {
-  if (!pathname || pathname === '/') return '/';
-  const trimmed = pathname.replace(/\/+$/, '');
+  const cleanPath = (pathname || '/').split('?')[0].split('#')[0];
+  if (!cleanPath || cleanPath === '/') return '/';
+  const trimmed = cleanPath.replace(/\/+$/, '');
   return trimmed || '/';
 }
 
@@ -104,11 +105,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const loginHistoryRecordedRef = useRef<Set<string>>(new Set());
 
   const navigate = useCallback((path: string) => {
-    const target = normalizeRoute(path);
-    if (window.location.pathname !== target) {
-      window.history.pushState({}, '', target);
+    const raw = path || '/';
+    const hashIdx = raw.indexOf('#');
+    const hash = hashIdx >= 0 ? raw.slice(hashIdx) : '';
+    const withoutHash = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw;
+    const queryIdx = withoutHash.indexOf('?');
+    const search = queryIdx >= 0 ? withoutHash.slice(queryIdx) : '';
+    const cleanPath = normalizeRoute(withoutHash);
+    const fullUrl = `${cleanPath}${search}${hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (currentUrl !== fullUrl) {
+      window.history.pushState({}, '', fullUrl);
     }
-    setRoute(target);
+    setRoute(cleanPath);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 

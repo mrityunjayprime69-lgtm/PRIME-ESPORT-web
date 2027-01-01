@@ -1,32 +1,67 @@
-import { useState, useRef, FormEvent } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { Mail, MessageSquare, ExternalLink, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
-import { db, OperationType, handleFirestoreError } from '../lib/firebase';
+import { useState, useRef, useEffect, FormEvent } from 'react';
+import { Mail, MessageSquare, ExternalLink, CheckCircle2, Loader2, Copy, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { COMPANY } from '../lib/constants';
 import { ContactCategory } from '../lib/types';
-
-type SubmitResult =
-  | { state: 'delivered'; enquiryId: string }
-  | { state: 'saved_only'; enquiryId: string; reason: string };
+import {
+  SUBMISSION_CATEGORY_OPTIONS,
+  getCategoryLabel,
+  generateIdempotencyKey,
+  submitPublicForm,
+  formatSubmissionDateTime,
+  PublicSubmissionResponse,
+} from '../lib/submissions';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const VALID_CATEGORIES = new Set<string>(SUBMISSION_CATEGORY_OPTIONS.map((o) => o.value));
+
+interface ReceiptInfo {
+  response: PublicSubmissionResponse;
+  category: ContactCategory;
+  sourceForm: string;
+}
 
 export function ContactPage() {
   const { siteSettings } = useApp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [organization, setOrganization] = useState('');
   const [category, setCategory] = useState<ContactCategory>('general');
+  const [sourceForm, setSourceForm] = useState('Contact Us / General Enquiry');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState(''); // Hidden anti-spam honeypot
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copiedRef, setCopiedRef] = useState(false);
   const submitLockRef = useRef(false);
+  const idempotencyKeyRef = useRef<string>(generateIdempotencyKey());
 
   const officialEmail = siteSettings.contactEmail || COMPANY.email;
   const discordUrl = siteSettings.discordUrl || COMPANY.discordUrl;
+
+  // Support deep links like /contact?category=partnership&source=Partners+Page&subject=...
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qCat = params.get('category');
+      if (qCat && VALID_CATEGORIES.has(qCat)) {
+        setCategory(qCat as ContactCategory);
+      }
+      const qSource = params.get('source');
+      if (qSource && qSource.trim()) {
+        setSourceForm(qSource.trim().slice(0, 100));
+      }
+      const qSubject = params.get('subject');
+      if (qSubject && qSubject.trim()) {
+        setSubject(qSubject.trim().slice(0, 160));
+      }
+    } catch {
+      // ignore invalid query params
+    }
+  }, []);
 
   const validateClient = (): string | null => {
     if (!name.trim()) return 'Please enter your full name.';
@@ -53,89 +88,61 @@ export function ContactPage() {
     submitLockRef.current = true;
     setSubmitting(true);
     setError(null);
-    setResult(null);
+    setReceipt(null);
+    setCopiedRef(false);
 
-    const payload = {
-      name: name.trim().slice(0, 100),
-      email: email.trim().slice(0, 200),
-      category,
-      subject: subject.trim().slice(0, 160),
-      message: message.trim().slice(0, 4000),
-      website,
-    };
+    const submittedCategory = category;
+    const submittedSourceForm = sourceForm || 'Contact Us / General Enquiry';
 
     try {
-      // 1. Server-side validation, honeypot, duplicate & rate-limit gate
-      const valRes = await fetch('/api/contact/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const response = await submitPublicForm({
+        name,
+        email,
+        phone,
+        organization,
+        category: submittedCategory,
+        sourceForm: submittedSourceForm,
+        sourcePath: '/contact',
+        subject,
+        message,
+        website,
+        idempotencyKey: idempotencyKeyRef.current,
       });
-      const valData = (await valRes.json().catch(() => ({}))) as {
-        error?: string;
-        valid?: boolean;
-      };
-      if (!valRes.ok || !valData.valid) {
-        setError(valData.error || 'Please check your form details and try again.');
-        return;
-      }
-
-      // 2. Save enquiry in Firestore to obtain unique Enquiry ID
-      const submittedAtIso = new Date().toISOString();
-      const docRef = await addDoc(collection(db, 'contactMessages'), {
-        name: payload.name,
-        email: payload.email,
-        category: payload.category,
-        subject: payload.subject,
-        message: payload.message,
-        status: 'new',
-        createdAt: serverTimestamp(),
-      });
-
-      const enquiryId = docRef.id;
-
-      // 3. Deliver complete enquiry via backend email provider to primeesportbusiness@gmail.com
-      const sendRes = await fetch('/api/contact/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...payload,
-          enquiryId,
-          submittedAtIso,
-        }),
-      });
-      const sendData = (await sendRes.json().catch(() => ({}))) as {
-        delivered?: boolean;
-        error?: string;
-        enquiryId?: string;
-      };
 
       setName('');
       setEmail('');
+      setPhone('');
+      setOrganization('');
       setSubject('');
       setMessage('');
       setWebsite('');
+      idempotencyKeyRef.current = generateIdempotencyKey();
 
-      if (sendRes.ok && sendData.delivered) {
-        setResult({ state: 'delivered', enquiryId });
-      } else {
-        setResult({
-          state: 'saved_only',
-          enquiryId,
-          reason:
-            sendData.error ||
-            'Email delivery could not be confirmed by the server. Your enquiry is safely stored in our database for admin review.',
-        });
-      }
+      setReceipt({
+        response,
+        category: submittedCategory,
+        sourceForm: submittedSourceForm,
+      });
     } catch (err) {
-      try {
-        handleFirestoreError(err, OperationType.CREATE, 'contactMessages');
-      } catch {
-        setError('Unable to submit your enquiry right now. Please try again or email us directly.');
-      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to submit your enquiry right now. Please try again or email us directly.'
+      );
     } finally {
       setSubmitting(false);
       submitLockRef.current = false;
+    }
+  };
+
+  const copyReference = async () => {
+    if (!receipt?.response.referenceId) return;
+    try {
+      await navigator.clipboard.writeText(receipt.response.referenceId);
+      setCopiedRef(true);
+      setTimeout(() => setCopiedRef(false), 2000);
+    } catch {
+      // clipboard unavailable
     }
   };
 
@@ -150,7 +157,7 @@ export function ContactPage() {
             Contact PRIME ESPORT
           </h1>
           <p className="mt-3 text-base text-[#A1A1AA] max-w-2xl">
-            Get in touch regarding software development, digital innovation projects, partnerships, or Esports Division enquiries.
+            Get in touch regarding software development, digital innovation projects, business enquiries, partnerships, or Esports Division requests. Every submission is saved directly in our central inbox.
           </p>
         </div>
       </div>
@@ -159,50 +166,57 @@ export function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Form */}
           <div className="lg:col-span-7 bg-[#111114] border border-white/10 p-7 sm:p-9 chamfer-card">
-            {result?.state === 'delivered' ? (
-              <div className="py-10 text-center space-y-4">
-                <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-                <h2 className="text-xl font-semibold text-white">Enquiry Sent Successfully</h2>
+            {receipt ? (
+              <div className="py-10 text-center space-y-5">
+                <CheckCircle2 className="w-11 h-11 text-emerald-400 mx-auto" />
+                <h2 className="text-2xl font-semibold text-white">Submission Received Successfully</h2>
                 <p className="text-sm text-[#A1A1AA] max-w-md mx-auto leading-relaxed">
-                  Your enquiry has been saved and delivered to{' '}
-                  <span className="text-white">{COMPANY.email}</span>.
+                  Thank you for contacting PRIME ESPORT. Your enquiry has been saved securely in our database and is now available for our team inside the Admin Dashboard.
                 </p>
-                <p className="text-xs text-[#A1A1AA]">
-                  Reference ID: <span className="font-mono text-white">{result.enquiryId}</span>
-                </p>
+                <div className="bg-[#050505] border border-white/10 p-4 max-w-md mx-auto text-left space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#A1A1AA]">Reference ID</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-white font-semibold">
+                        {receipt.response.referenceId}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={copyReference}
+                        className="text-[#A1A1AA] hover:text-white cursor-pointer"
+                        title="Copy reference ID"
+                        aria-label="Copy reference ID"
+                      >
+                        {copiedRef ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#A1A1AA]">Category</span>
+                    <span className="text-white">{getCategoryLabel(receipt.category)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#A1A1AA]">Source Form</span>
+                    <span className="text-white">{receipt.sourceForm}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#A1A1AA]">Submitted</span>
+                    <span className="text-white tabular-nums">
+                      {formatSubmissionDateTime(receipt.response.submittedAt)}
+                    </span>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setResult(null)}
-                  className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer"
+                  onClick={() => setReceipt(null)}
+                  className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer transition-colors"
                 >
                   Send Another Message
                 </button>
-              </div>
-            ) : result?.state === 'saved_only' ? (
-              <div className="py-10 text-center space-y-4">
-                <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
-                <h2 className="text-xl font-semibold text-white">Enquiry Saved — Email Delivery Pending</h2>
-                <p className="text-sm text-[#A1A1AA] max-w-lg mx-auto leading-relaxed">
-                  {result.reason}
-                </p>
-                <p className="text-xs text-[#A1A1AA]">
-                  Reference ID: <span className="font-mono text-white">{result.enquiryId}</span>
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <a
-                    href={`mailto:${officialEmail}`}
-                    className="px-5 py-2.5 bg-[#050505] border border-white/20 hover:border-[#FF1E32] text-white text-sm font-medium"
-                  >
-                    Email {officialEmail} Directly
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setResult(null)}
-                    className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer"
-                  >
-                    Back to Form
-                  </button>
-                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -251,6 +265,37 @@ export function ContactPage() {
                   </div>
                 </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="contact-phone" className="block text-xs font-medium text-[#A1A1AA] mb-1.5">
+                      Phone Number (Optional)
+                    </label>
+                    <input
+                      id="contact-phone"
+                      type="tel"
+                      maxLength={40}
+                      disabled={submitting}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+1 555 000 0000"
+                      className="w-full bg-[#050505] border border-white/15 focus:border-[#FF1E32] px-3.5 py-2.5 text-sm text-white outline-none disabled:opacity-60"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="contact-organization" className="block text-xs font-medium text-[#A1A1AA] mb-1.5">
+                      Company / Organization (Optional)
+                    </label>
+                    <input
+                      id="contact-organization"
+                      maxLength={120}
+                      disabled={submitting}
+                      value={organization}
+                      onChange={(e) => setOrganization(e.target.value)}
+                      className="w-full bg-[#050505] border border-white/15 focus:border-[#FF1E32] px-3.5 py-2.5 text-sm text-white outline-none disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label htmlFor="contact-category" className="block text-xs font-medium text-[#A1A1AA] mb-1.5">
                     Enquiry Category
@@ -262,13 +307,11 @@ export function ContactPage() {
                     onChange={(e) => setCategory(e.target.value as ContactCategory)}
                     className="w-full bg-[#050505] border border-white/15 focus:border-[#FF1E32] px-3.5 py-2.5 text-sm text-white outline-none disabled:opacity-60"
                   >
-                    <option value="general">General Enquiry</option>
-                    <option value="technology">Technology &amp; R&amp;D</option>
-                    <option value="projects">Projects</option>
-                    <option value="services">Digital Services</option>
-                    <option value="esports">Esports Division</option>
-                    <option value="partnership">Partnership Proposal</option>
-                    <option value="support">Support</option>
+                    {SUBMISSION_CATEGORY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -319,7 +362,7 @@ export function ContactPage() {
                   className="inline-flex items-center justify-center gap-2 px-7 py-3 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold uppercase tracking-wide chamfer-btn transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed w-full sm:w-auto"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{submitting ? 'Sending Message...' : 'Send Message'}</span>
+                  <span>{submitting ? 'Submitting...' : 'Send Message'}</span>
                 </button>
               </form>
             )}

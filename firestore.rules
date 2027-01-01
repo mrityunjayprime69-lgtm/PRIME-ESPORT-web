@@ -310,14 +310,34 @@ service cloud.firestore {
 
     function isValidContactMessage(data) {
       return data.keys().hasAll(['name', 'email', 'category', 'subject', 'message', 'status', 'createdAt']) &&
-        data.keys().hasOnly(['name', 'email', 'category', 'subject', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly([
+          'name', 'email', 'phone', 'organization', 'category',
+          'sourceForm', 'sourcePath', 'referenceId', 'subject', 'message',
+          'status', 'previousStatus', 'extraDetails',
+          'createdAt', 'updatedAt', 'reviewedAt', 'repliedAt', 'archivedAt'
+        ]) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 200 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
-        data.category in ['general', 'technology', 'projects', 'services', 'esports', 'partnership', 'support'] &&
+        optStr(data, 'phone', 40) &&
+        optStr(data, 'organization', 120) &&
+        data.category in [
+          'general', 'software_development', 'digital_innovation',
+          'technology', 'projects', 'services', 'business',
+          'esports', 'partnership', 'support', 'other'
+        ] &&
+        optStr(data, 'sourceForm', 100) &&
+        optStr(data, 'sourcePath', 120) &&
+        optStr(data, 'referenceId', 64) &&
         data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160 &&
         data.message is string && data.message.size() >= 5 && data.message.size() <= 4000 &&
         data.status in ['new', 'reviewed', 'replied', 'archived'] &&
-        data.createdAt is timestamp;
+        (!('previousStatus' in data) || data.previousStatus in ['new', 'reviewed', 'replied', 'archived']) &&
+        (!('extraDetails' in data) || (data.extraDetails is map && data.extraDetails.size() <= 15)) &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        (!('repliedAt' in data) || data.repliedAt is timestamp) &&
+        (!('archivedAt' in data) || data.archivedAt is timestamp);
     }
 
     function isValidTicket(data) {
@@ -581,8 +601,15 @@ service cloud.firestore {
     match /contactMessages/{messageId} {
       allow get: if isValidId(messageId) && isModerator();
       allow list: if isModerator();
-      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) && incoming().status == 'new' && incoming().createdAt == request.time;
-      allow update: if isValidId(messageId) && isModerator() && isValidContactMessage(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+      allow update: if isValidId(messageId) && isModerator() && isValidContactMessage(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'previousStatus', 'updatedAt', 'reviewedAt', 'repliedAt', 'archivedAt'
+        ]);
       allow delete: if isValidId(messageId) && isAdmin();
     }
 

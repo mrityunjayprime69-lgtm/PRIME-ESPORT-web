@@ -316,12 +316,15 @@ export async function onRequest(context: Context): Promise<Response> {
       if (!resendConfigured) {
         return json(
           {
+            ok: true,
+            saved: true,
             submitted: true,
             enquiryId,
+            referenceId: enquiryId,
             delivered: false,
-            error: 'Enquiry saved, but RESEND_API_KEY / EMAIL_FROM are not configured on Cloudflare.',
+            message: 'Submission Received Successfully',
           },
-          503
+          201
         );
       }
 

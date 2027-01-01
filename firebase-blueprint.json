@@ -240,16 +240,27 @@
     },
     "ContactMessage": {
       "title": "ContactMessage",
-      "description": "Public contact enquiry readable exclusively by staff administrators.",
+      "description": "Public form submission and central inbox record readable exclusively by authorized staff.",
       "type": "object",
       "properties": {
         "name": { "type": "string", "minLength": 1, "maxLength": 100 },
         "email": { "type": "string", "format": "email", "maxLength": 200 },
-        "category": { "type": "string", "enum": ["general", "technology", "projects", "services", "esports", "partnership", "support"] },
+        "phone": { "type": "string", "maxLength": 40 },
+        "organization": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["general", "software_development", "digital_innovation", "technology", "projects", "services", "business", "esports", "partnership", "support", "other"] },
+        "sourceForm": { "type": "string", "maxLength": 100 },
+        "sourcePath": { "type": "string", "maxLength": 120 },
+        "referenceId": { "type": "string", "maxLength": 64 },
         "subject": { "type": "string", "minLength": 1, "maxLength": 160 },
         "message": { "type": "string", "minLength": 5, "maxLength": 4000 },
         "status": { "type": "string", "enum": ["new", "reviewed", "replied", "archived"] },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "previousStatus": { "type": "string", "enum": ["new", "reviewed", "replied", "archived"] },
+        "extraDetails": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "repliedAt": { "type": "string", "format": "date-time" },
+        "archivedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "category", "subject", "message", "status", "createdAt"]
     },

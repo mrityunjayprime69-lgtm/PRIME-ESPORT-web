@@ -12,12 +12,16 @@ export type TicketStatus = 'open' | 'in_progress' | 'waiting_user' | 'resolved' 
 export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
 export type ContactCategory =
   | 'general'
+  | 'software_development'
+  | 'digital_innovation'
   | 'technology'
   | 'projects'
   | 'services'
+  | 'business'
   | 'esports'
   | 'partnership'
-  | 'support';
+  | 'support'
+  | 'other';
 
 export interface UserProfile {
   uid: string;
@@ -235,15 +239,62 @@ export interface RegistrationItem {
   updatedAt?: Timestamp;
 }
 
+export type SubmissionStatus = 'new' | 'reviewed' | 'replied' | 'archived';
+
 export interface ContactMessage {
   id: string;
+  referenceId?: string;
   name: string;
   email: string;
+  phone?: string;
+  organization?: string;
   category: ContactCategory;
+  sourceForm?: string;
+  sourcePath?: string;
   subject: string;
   message: string;
-  status: 'new' | 'reviewed' | 'replied' | 'archived';
-  createdAt?: Timestamp;
+  status: SubmissionStatus;
+  previousStatus?: SubmissionStatus;
+  extraDetails?: Record<string, string>;
+  createdAt?: Timestamp | string;
+  updatedAt?: Timestamp | string;
+  reviewedAt?: Timestamp | string;
+  repliedAt?: Timestamp | string;
+  archivedAt?: Timestamp | string;
+}
+
+export type CentralInboxSourceCollection =
+  | 'contactMessages'
+  | 'supportTickets'
+  | 'registrations'
+  | 'users';
+
+export interface CentralInboxRecord {
+  uid: string; // `${sourceCollection}:${id}`
+  id: string;
+  sourceCollection: CentralInboxSourceCollection;
+  sourceType: 'enquiry' | 'support_ticket' | 'tournament_registration' | 'user_registration';
+  referenceId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  organization?: string;
+  category: string;
+  sourceForm: string;
+  sourcePath?: string;
+  subject: string;
+  message: string;
+  status: SubmissionStatus;
+  originalStatus: string;
+  previousStatus?: SubmissionStatus;
+  extraDetails?: Record<string, string>;
+  createdAtIso: string | null;
+  updatedAtIso: string | null;
+  reviewedAtIso?: string | null;
+  repliedAtIso?: string | null;
+  archivedAtIso?: string | null;
+  canUpdateStatus: boolean;
+  canDelete: boolean;
 }
 
 export interface SupportTicket {

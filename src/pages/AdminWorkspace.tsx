@@ -66,6 +66,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { PrimeWordmark } from '../components/BrandLogo';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { CommunityAdminPanel } from '../components/CommunityAdminPanel';
+import { ContactInboxPanel } from '../components/ContactInboxPanel';
 
 type AdminTab =
   | 'overview'
@@ -691,16 +692,17 @@ export function AdminWorkspace({ standalone = false }: { standalone?: boolean })
                   <h2 className="text-base font-semibold text-white mb-4">Integration Readiness</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     {[
-                      { name: 'Firebase Auth & Firestore', ready: Boolean(configStatus?.firestoreDatabase) },
-                      { name: 'Gmail OAuth Proxy', ready: Boolean(gmailToken) },
-                      { name: `Server-Side AI (${configStatus?.geminiModel || 'gemini-helium'})`, ready: Boolean(configStatus?.geminiAI) },
-                      { name: 'Resend Transactional Email', ready: Boolean(configStatus?.resendEmail) },
-                      { name: 'Cloudflare D1 Package Included', ready: true },
+                      { name: 'Firebase Auth & Firestore', ready: Boolean(configStatus?.firestoreDatabase), optional: false },
+                      { name: 'Central Submission Inbox', ready: true, optional: false },
+                      { name: 'Gmail OAuth Proxy', ready: Boolean(gmailToken), optional: true },
+                      { name: `Server-Side AI (${configStatus?.geminiModel || 'gemini-helium'})`, ready: Boolean(configStatus?.geminiAI), optional: true },
+                      { name: 'Email Notifications (Optional)', ready: Boolean(configStatus?.resendEmail), optional: true },
+                      { name: 'Cloudflare D1 Package Included', ready: true, optional: false },
                     ].map((row) => (
                       <div key={row.name} className="flex items-center justify-between border border-white/10 bg-[#050505] px-4 py-2.5">
                         <span className="text-[#A1A1AA]">{row.name}</span>
                         <span className={`text-xs font-medium ${row.ready ? 'text-emerald-400' : 'text-[#A1A1AA]'}`}>
-                          {row.ready ? 'Configured' : 'Awaiting credentials'}
+                          {row.ready ? 'Configured' : row.optional ? 'Optional' : 'Awaiting credentials'}
                         </span>
                       </div>
                     ))}
@@ -1223,28 +1225,7 @@ export function AdminWorkspace({ standalone = false }: { standalone?: boolean })
             )}
 
             {tab === 'messages' && (
-              <div className="bg-[#111114] border border-white/10 p-6">
-                <h2 className="text-lg font-semibold text-white mb-4">Contact Messages</h2>
-                {messages.length === 0 ? <p className="text-sm text-[#A1A1AA]">No contact messages received yet.</p> : (
-                  <div className="divide-y divide-white/10">
-                    {messages.map((m) => (
-                      <div key={m.id} className="py-4 space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-white">{m.subject}</p>
-                          <span className="text-xs text-[#A1A1AA] capitalize">{m.status} · {formatTimestamp(m.createdAt)}</span>
-                        </div>
-                        <p className="text-xs text-[#FF1E32]">{m.name} &lt;{m.email}&gt; · {m.category}</p>
-                        <p className="text-sm text-[#A1A1AA] whitespace-pre-line">{m.message}</p>
-                        <div className="flex items-center gap-3 pt-1">
-                          <button type="button" onClick={() => void updateItemStatus('contactMessages', m.id, 'reviewed', m.subject)} className="text-xs text-[#A1A1AA] hover:text-white cursor-pointer">Mark Reviewed</button>
-                          <button type="button" onClick={() => void updateItemStatus('contactMessages', m.id, 'replied', m.subject)} className="text-xs text-emerald-400 hover:underline cursor-pointer">Mark Replied</button>
-                          {isAdmin && <button type="button" onClick={() => setDeleteConfirm({ col: 'contactMessages', id: m.id, label: m.subject })} className="text-xs text-[#FF1E32] hover:underline cursor-pointer">Delete</button>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ContactInboxPanel onNavigateTab={(targetTab) => setTab(targetTab)} />
             )}
 
             {tab === 'tickets' && (

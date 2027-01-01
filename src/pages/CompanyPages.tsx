@@ -18,6 +18,7 @@ import {
   PartnerItem,
   NewsPost,
 } from '../lib/types';
+import { EnquiryModal } from '../components/EnquiryModal';
 
 function PageHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
@@ -37,6 +38,7 @@ function PageHeader({ title, subtitle }: { title: string; subtitle: string }) {
 
 export function AboutPage() {
   const { siteSettings, navigate } = useApp();
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   return (
     <div>
       <PageHeader
@@ -110,16 +112,34 @@ export function AboutPage() {
               {siteSettings.aboutHistory ||
                 'Company timeline and milestones can be added and updated directly by authorized administrators inside the Admin Dashboard under Website Content.'}
             </p>
-            <button
-              type="button"
-              onClick={() => navigate('/contact')}
-              className="mt-6 px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer transition-colors"
-            >
-              Contact PRIME ESPORT
-            </button>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setEnquiryOpen(true)}
+                className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer transition-colors"
+              >
+                Business Enquiry
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/contact')}
+                className="px-5 py-2.5 bg-[#050505] border border-white/20 hover:border-[#FF1E32] text-white text-sm font-semibold chamfer-sm cursor-pointer transition-colors"
+              >
+                Contact PRIME ESPORT
+              </button>
+            </div>
           </div>
         </section>
       </div>
+      <EnquiryModal
+        open={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        defaultCategory="business"
+        sourceForm="Business Enquiry"
+        sourcePath="/about"
+        heading="Business Enquiry"
+        subtitle="Connect directly with PRIME ESPORT leadership for business, corporate, or strategic enquiries."
+      />
     </div>
   );
 }
@@ -127,6 +147,7 @@ export function AboutPage() {
 export function TechnologyPage() {
   const { navigate } = useApp();
   const [items, setItems] = useState<TechnologyItem[]>([]);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
 
   useEffect(() => {
     getDocs(query(collection(db, 'technologyItems'), where('status', '==', 'published'), limit(30)))
@@ -176,18 +197,36 @@ export function TechnologyPage() {
           <div>
             <h3 className="text-xl font-semibold text-white">Explore Interactive AI Capabilities</h3>
             <p className="mt-1 text-sm text-[#A1A1AA]">
-              Test our server-side image analysis and high-thinking architectural advisor directly inside the AI Lab.
+              Test our server-side image analysis and high-thinking architectural advisor directly inside the AI Lab, or send a technical R&amp;D enquiry.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/ai-lab')}
-            className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer shrink-0 transition-colors"
-          >
-            Open AI Lab
-          </button>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setEnquiryOpen(true)}
+              className="px-5 py-2.5 bg-[#050505] border border-white/20 hover:border-[#FF1E32] text-white text-sm font-semibold chamfer-sm cursor-pointer transition-colors"
+            >
+              Technology Enquiry
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/ai-lab')}
+              className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer transition-colors"
+            >
+              Open AI Lab
+            </button>
+          </div>
         </div>
       </div>
+      <EnquiryModal
+        open={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        defaultCategory="technology"
+        sourceForm="Technology & R&D Enquiry"
+        sourcePath="/technology"
+        heading="Technology & R&D Enquiry"
+        subtitle="Discuss applied AI, automation, architecture, or research collaborations with our team."
+      />
     </div>
   );
 }
@@ -197,6 +236,8 @@ export function ProjectsPage({ slug }: { slug?: string }) {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [enquirySubject, setEnquirySubject] = useState('');
 
   useEffect(() => {
     getDocs(query(collection(db, 'projects'), where('status', '==', 'published'), limit(50)))
@@ -242,18 +283,40 @@ export function ProjectsPage({ slug }: { slug?: string }) {
             <div className="mt-6 pt-6 border-t border-white/10 text-sm text-white/90 leading-relaxed whitespace-pre-line">
               {project.description}
             </div>
-            {project.externalUrl && isValidHttpUrl(project.externalUrl) && (
-              <a
-                href={project.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-8 inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm transition-colors"
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {project.externalUrl && isValidHttpUrl(project.externalUrl) && (
+                <a
+                  href={project.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm transition-colors"
+                >
+                  Visit Project <ExternalLink className="w-4 h-4" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEnquirySubject(`Project Enquiry: ${project.title}`);
+                  setEnquiryOpen(true);
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#050505] border border-white/20 hover:border-[#FF1E32] text-white text-sm font-semibold chamfer-sm transition-colors cursor-pointer"
               >
-                Visit Project <ExternalLink className="w-4 h-4" />
-              </a>
-            )}
+                Enquire About This Project
+              </button>
+            </div>
           </article>
         )}
+        <EnquiryModal
+          open={enquiryOpen}
+          onClose={() => setEnquiryOpen(false)}
+          defaultCategory="digital_innovation"
+          sourceForm="Digital Innovation / Project Enquiry"
+          sourcePath={`/projects/${slug}`}
+          heading="Digital Innovation / Project Enquiry"
+          subtitle="Tell us about your project requirements and our engineering team will review it in our central inbox."
+          defaultSubject={enquirySubject}
+        />
       </div>
     );
   }
@@ -329,15 +392,45 @@ export function ProjectsPage({ slug }: { slug?: string }) {
             ))}
           </div>
         )}
+
+        <div className="mt-12 bg-[#111114] border border-white/10 p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 chamfer-card">
+          <div>
+            <h3 className="text-xl font-semibold text-white">Start a Digital Innovation Project</h3>
+            <p className="mt-1 text-sm text-[#A1A1AA]">
+              Have a custom platform, AI workflow, or digital product in mind? Submit your project brief directly to our team.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEnquirySubject('');
+              setEnquiryOpen(true);
+            }}
+            className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer shrink-0 transition-colors"
+          >
+            Project Enquiry
+          </button>
+        </div>
       </div>
+      <EnquiryModal
+        open={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        defaultCategory="digital_innovation"
+        sourceForm="Digital Innovation / Project Enquiry"
+        sourcePath="/projects"
+        heading="Digital Innovation / Project Enquiry"
+        subtitle="Share your goals, timeline, and scope directly with PRIME ESPORT."
+        defaultSubject={enquirySubject}
+      />
     </div>
   );
 }
 
 export function ServicesPage() {
-  const { navigate } = useApp();
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [enquirySubject, setEnquirySubject] = useState('');
 
   useEffect(() => {
     getDocs(query(collection(db, 'services'), where('status', '==', 'published'), limit(50)))
@@ -349,13 +442,18 @@ export function ServicesPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const openServiceEnquiry = (subjectText = '') => {
+    setEnquirySubject(subjectText);
+    setEnquiryOpen(true);
+  };
+
   return (
     <div>
       <PageHeader
         title="Digital Services"
         subtitle="Engineering, software development, automation, and digital product capabilities delivered by PRIME ESPORT."
       />
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-14">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-14 space-y-12">
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[0, 1].map((i) => (
@@ -366,14 +464,14 @@ export function ServicesPage() {
           <div className="bg-[#111114] border border-white/10 p-12 text-center">
             <h2 className="text-lg font-semibold text-white">No services listed yet</h2>
             <p className="mt-2 text-sm text-[#A1A1AA] max-w-md mx-auto">
-              Administrators can configure and publish service offerings from the Admin Console. Reach out directly for enquiries.
+              Administrators can configure and publish service offerings from the Admin Console. Reach out directly for software development enquiries.
             </p>
             <button
               type="button"
-              onClick={() => navigate('/contact')}
+              onClick={() => openServiceEnquiry('Software Development Enquiry')}
               className="mt-6 px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer"
             >
-              Send an Enquiry
+              Software Development Enquiry
             </button>
           </div>
         ) : (
@@ -387,7 +485,7 @@ export function ServicesPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/contact')}
+                  onClick={() => openServiceEnquiry(`Service Enquiry: ${svc.title}`)}
                   className="mt-6 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:text-[#FF1E32] cursor-pointer"
                 >
                   Request information <ArrowUpRight className="w-4 h-4 text-[#FF1E32]" />
@@ -396,7 +494,33 @@ export function ServicesPage() {
             ))}
           </div>
         )}
+
+        <div className="bg-[#111114] border border-white/10 p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 chamfer-card">
+          <div>
+            <h3 className="text-xl font-semibold text-white">Request Software Development</h3>
+            <p className="mt-1 text-sm text-[#A1A1AA]">
+              Submit a software development, web platform, or automation enquiry straight into our central team inbox.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => openServiceEnquiry('Software Development Enquiry')}
+            className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer shrink-0 transition-colors"
+          >
+            Software Development Enquiry
+          </button>
+        </div>
       </div>
+      <EnquiryModal
+        open={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        defaultCategory="software_development"
+        sourceForm="Software Development Enquiry"
+        sourcePath="/services"
+        heading="Software Development Enquiry"
+        subtitle="Share the product or engineering service you need and our team will review it promptly."
+        defaultSubject={enquirySubject}
+      />
     </div>
   );
 }
@@ -461,9 +585,9 @@ export function TeamPage() {
 }
 
 export function PartnersPage() {
-  const { navigate } = useApp();
   const [partners, setPartners] = useState<PartnerItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
 
   useEffect(() => {
     getDocs(
@@ -488,7 +612,7 @@ export function PartnersPage() {
         title="Partners"
         subtitle="Only genuinely configured, verified, and owner-approved partner organizations are displayed on this page."
       />
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-14">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-14 space-y-12">
         {loading ? (
           <div className="h-44 bg-[#111114] border border-white/10 animate-pulse" />
         ) : partners.length === 0 ? (
@@ -499,7 +623,7 @@ export function PartnersPage() {
             </p>
             <button
               type="button"
-              onClick={() => navigate('/contact')}
+              onClick={() => setEnquiryOpen(true)}
               className="mt-6 px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer"
             >
               Partnership Enquiry
@@ -535,7 +659,32 @@ export function PartnersPage() {
             ))}
           </div>
         )}
+
+        <div className="bg-[#111114] border border-white/10 p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 chamfer-card">
+          <div>
+            <h3 className="text-xl font-semibold text-white">Interested in Partnering with PRIME ESPORT?</h3>
+            <p className="mt-1 text-sm text-[#A1A1AA]">
+              Submit a partnership or sponsorship proposal directly to our central inbox.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEnquiryOpen(true)}
+            className="px-5 py-2.5 bg-[#FF1E32] hover:bg-[#B80020] text-white text-sm font-semibold chamfer-sm cursor-pointer shrink-0 transition-colors"
+          >
+            Partnership Enquiry
+          </button>
+        </div>
       </div>
+      <EnquiryModal
+        open={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        defaultCategory="partnership"
+        sourceForm="Partnership Enquiry"
+        sourcePath="/partners"
+        heading="Partnership Enquiry"
+        subtitle="Propose a strategic, technology, media, or esports partnership with PRIME ESPORT."
+      />
     </div>
   );
 }
